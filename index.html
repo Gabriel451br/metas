@@ -14,7 +14,7 @@
 <link rel="icon" href="icone-192.png">
 <link rel="apple-touch-icon" href="icone-180.png">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap">
-<link rel="stylesheet" href="estilo.css?v=2">
+<link rel="stylesheet" href="estilo.css?v=3">
 </head>
 <body>
 <main class="login" id="login" hidden>
@@ -39,26 +39,39 @@
 </div>
 <div id="aviso" role="status" hidden><span></span><button type="button">Desfazer</button></div>
 
-<dialog id="dVer" aria-labelledby="d_t"><div class="cab"><button type="button" id="d_edita">Editar</button><h2 id="d_c" style="color:var(--mute);font-weight:500;font-size:15px"></h2><button type="button" data-fecha>Fechar</button></div>
+<dialog id="dVer" aria-labelledby="d_t"><div class="cab"><button type="button" id="d_edita">Editar</button><h2 id="d_c" class="leve"></h2><button type="button" data-fecha>Fechar</button></div>
   <div class="corpo"><h2 id="d_t"></h2>
-    <div class="passo"><button type="button" id="d_menos"><svg class="ic" viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button><input id="d_v" inputmode="decimal" autocomplete="off" aria-label="Valor atual"><button type="button" id="d_mais"><svg class="ic" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button></div>
-    <p id="d_de"></p><span class="trilho"><i id="d_b"></i></span><p id="d_r"></p>
+    <section id="v_contar"><div class="passo"><button type="button" id="d_menos"><svg class="ic" viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button><input id="d_v" inputmode="decimal" autocomplete="off" aria-label="Valor atual"><button type="button" id="d_mais"><svg class="ic" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button></div>
+      <p class="centro" id="d_de"></p></section>
+    <section id="v_nivel"><div class="tres"><div><span>Início</span><b id="n_ini"></b></div><div class="agora"><span>Atual</span><b id="n_atual"></b></div><div><span>Objetivo</span><b id="n_alvo"></b></div></div></section>
+    <span class="trilho"><i id="d_b"></i></span><p class="centro" id="d_r"></p>
+    <section id="v_hist"><figure id="graf"></figure><button type="button" class="cheio largo" id="n_novo">Registrar checkpoint</button><p class="centro" id="n_prox"></p><h3>Checkpoints</h3><div id="hist"></div></section>
+    <section id="v_etapas"><label>Situação atual<textarea id="e_sit" rows="1" placeholder="Como está hoje?"></textarea></label><h3>Próximos passos</h3><div id="e_lista"></div>
+      <form id="fPasso" class="novo"><input id="e_novo" autocomplete="off" maxlength="200" placeholder="Adicionar passo" aria-label="Novo passo"><button aria-label="Adicionar"><svg class="ic" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button></form></section>
     <dl><div><dt>Como</dt><dd id="d_como"></dd></div><div><dt>Por quê</dt><dd id="d_porque"></dd></div></dl>
-    <div class="acoes"><button type="button" class="vago" id="pausar"></button></div></div></dialog>
+    <div class="acoes"><button type="button" class="vago" id="pausar"></button><button type="button" class="vago" id="concluir"></button></div></div></dialog>
 
 <dialog id="dMeta" aria-labelledby="dtit"><form id="fMeta" novalidate>
   <div class="cab"><button type="button" data-fecha>Cancelar</button><h2 id="dtit">Nova meta</h2><button>Salvar</button></div>
   <div class="corpo"><p id="erro" role="alert" hidden></p>
-    <label>Meta<textarea id="f_t" rows="1" placeholder="Ler 12 livros"></textarea></label>
-    <div class="dois"><label>Alvo<input id="f_alvo" inputmode="decimal" autocomplete="off" placeholder="12"></label><label>Medida<input id="f_ind" autocomplete="off" placeholder="livros"></label>
-    <label>Prazo<input type="date" id="f_prazo"></label><label>Categoria<select id="f_cat"></select></label></div>
-    <label>Como vou fazer<textarea id="f_como" rows="1" placeholder="20 minutos antes de dormir"></textarea></label>
-    <label>Por que importa<textarea id="f_porque" rows="1"></textarea></label>
-    <details id="mais"><summary>Mais ajustes</summary>
-      <div class="seg"><label><input type="radio" name="tipo" id="f_contar" value="contar">Somar até o alvo</label><label><input type="radio" name="tipo" id="f_nivel" value="nivel">Chegar a um nível</label></div>
-      <div class="dois"><label>Valor atual<input id="f_atual" inputmode="decimal" autocomplete="off"></label><label>Cada toque soma<input id="f_passo" inputmode="decimal" autocomplete="off"></label><label id="l_ini">Comecei em<input id="f_ini" inputmode="decimal" autocomplete="off"></label></div></details>
+    <div class="seg" role="radiogroup" aria-label="Tipo de meta"><label><input type="radio" name="tipo" id="t_nivel" value="nivel">Medir</label><label><input type="radio" name="tipo" id="t_etapas" value="etapas">Passos</label><label><input type="radio" name="tipo" id="t_contar" value="contar">Contar</label></div>
+    <p id="dica"></p>
+    <label>Meta<textarea id="f_t" rows="1"></textarea></label>
+    <div data-tipo="nivel">
+      <div class="dois"><label id="l_mi">Situação atual<input id="f_mini" inputmode="decimal" autocomplete="off" placeholder="79"></label><label>Objetivo<input id="f_malvo" inputmode="decimal" autocomplete="off" placeholder="83"></label>
+      <label>Unidade<input id="f_un" autocomplete="off" maxlength="20" placeholder="kg"></label><label>Checkpoint<select id="f_cada"><option value="7">Toda semana</option><option value="15">A cada 15 dias</option><option value="30">Todo mês</option><option value="90">A cada 3 meses</option><option value="0">Quando eu quiser</option></select></label></div>
+      <div class="atalhos" id="uns"><button type="button">kg</button><button type="button">%</button><button type="button">R$</button></div></div>
+    <div data-tipo="etapas"><label>Situação atual<textarea id="f_sit" rows="1" placeholder="Ainda não me matriculei"></textarea></label>
+      <label class="so">Próximos passos</label><div id="f_passos"></div><button type="button" class="texto" id="f_mais">Adicionar passo</button></div>
+    <div data-tipo="contar"><div class="dois"><label>Alvo<input id="f_alvo" inputmode="decimal" autocomplete="off" placeholder="12"></label><label>O que conta<input id="f_ind" autocomplete="off" placeholder="livros"></label>
+      <label>Já fiz<input id="f_atual" inputmode="decimal" autocomplete="off"></label><label>Cada toque soma<input id="f_passo" inputmode="decimal" autocomplete="off"></label></div></div>
+    <div class="dois"><label>Prazo<input type="date" id="f_prazo"></label><label>Categoria<select id="f_cat"></select></label></div>
+    <details id="mais"><summary>Como e por quê (opcional)</summary><label>Como vou fazer<textarea id="f_como" rows="1"></textarea></label><label>Por que importa<textarea id="f_porque" rows="1"></textarea></label></details>
     <button type="button" id="apagar">Apagar meta</button></div>
 </form></dialog>
+
+<dialog id="dChk" aria-labelledby="ktit"><form id="fChk" novalidate><div class="cab"><button type="button" data-fecha>Cancelar</button><h2 id="ktit">Checkpoint</h2><button>Salvar</button></div>
+  <div class="corpo"><p class="centro" id="k_meta"></p><label id="k_rot">Como está agora?<input id="k_v" inputmode="decimal" autocomplete="off"></label><label>Data<input type="date" id="k_d"></label><label>Observação (opcional)<input id="k_n" autocomplete="off" maxlength="140"></label><p class="erro" id="kerro" role="alert" hidden></p><button type="button" class="texto meio" id="k_apaga">Apagar checkpoint</button></div></form></dialog>
 
 <dialog id="dCats" aria-labelledby="ctit"><div class="cab"><button type="button" id="novaCat">Adicionar</button><h2 id="ctit">Categorias</h2><button type="button" data-fecha>Pronto</button></div><div class="corpo" id="cats"></div></dialog>
 
@@ -69,6 +82,6 @@
       <label>Nova senha<input id="u_n" type="password" autocomplete="new-password" maxlength="72"></label>
       <p class="erro" id="uerro" role="alert" hidden></p>
       <div class="acoes"><button type="button" class="vago" id="sair">Sair</button><button class="cheio">Trocar senha</button></div></form></div></dialog>
-<script type="module" src="app.js?v=2"></script>
+<script type="module" src="app.js?v=3"></script>
 </body>
 </html>
