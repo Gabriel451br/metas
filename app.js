@@ -167,7 +167,7 @@ $('novaCat').onclick=()=>{const id=novoId();salva(C,id,{nome:'Nova categoria',co
 /* Nuvem: funções metas_* no Supabase. A chave abaixo é pública; quem protege os dados é o token da sessão. */
 const API='https://aaeznbaskwjpkrdisyxr.supabase.co/rest/v1/rpc/metas_',CHAVE='sb_publishable_iNqEoAj5kCZye0HGzdMykQ_Vf43ctDz';
 const guarda={le(){try{return localStorage.getItem('metas_token')}catch(e){return null}},poe(t){try{t?localStorage.setItem('metas_token',t):localStorage.removeItem('metas_token')}catch(e){}}};
-let token=guarda.le(),convite=(location.hash.match(/^#convite-([a-z0-9]{10,64})$/)||[])[1]||null,mexeu=0,escrevendo=0,lendo=false;
+let token=guarda.le(),convite=(location.hash.match(/^#convite-([a-z0-9]{10,64})$/)||[])[1]||null,criando=!!convite,mexeu=0,escrevendo=0,lendo=false;
 async function rpc(f,corpo){
   const r=await fetch(API+f,{method:'POST',headers:{apikey:CHAVE,'Content-Type':'application/json'},body:JSON.stringify(corpo),keepalive:f==='gravar'});
   if(!r.ok)throw new Error('HTTP '+r.status);
@@ -193,24 +193,27 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)ler()});ad
 setInterval(()=>{if(!document.hidden)ler()},60000);
 
 /* Login */
-const ERROS={login_invalido:'Usuário ou senha incorretos.',bloqueado:'Muitas tentativas. Espere 10 minutos.',usuario_invalido:'O usuário precisa ter de 3 a 30 letras, números, ponto, traço ou _, sem acento e sem espaço.',senha_invalida:'A senha precisa ter pelo menos 8 caracteres.',convite_invalido:'Este convite já foi usado ou venceu.',usuario_existe:'Esse usuário já existe. Escolha outro.',senha_errada:'A senha atual não confere.'};
+const ERROS={login_invalido:'Usuário ou senha incorretos.',bloqueado:'Muitas tentativas. Espere 10 minutos.',usuario_invalido:'O usuário precisa ter de 3 a 30 letras, números, ponto, traço ou _, sem acento e sem espaço.',senha_invalida:'A senha precisa ter pelo menos 8 caracteres.',convite_invalido:'Este convite já foi usado ou venceu. Você pode criar a conta sem ele.',cadastro_cheio:'Muitos cadastros agora. Tente de novo mais tarde.',usuario_existe:'Esse usuário já existe. Escolha outro.',senha_errada:'A senha atual não confere.'};
 const recusa=(id,c)=>{$(id).textContent=ERROS[c]||'Não consegui conectar. Tente de novo.';$(id).hidden=false};
 function telaLogin(msg){
   document.querySelectorAll('dialog[open]').forEach(d=>d.close());pronto=0;for(const L of[M,C]){L.base={};L.fila={}}
   $('app').hidden=true;$('login').hidden=false;
-  $('ltit').textContent=convite?'Crie seu acesso':'Metas';$('lsub').textContent=msg||(convite?'Escolha um usuário e uma senha de 8 caracteres ou mais.':'Entre para ver suas metas.');
-  $('lbt').textContent=convite?'Criar e entrar':'Entrar';$('l_s').autocomplete=convite?'new-password':'current-password';
+  $('ltit').textContent=criando?'Criar conta':'Metas';$('lsub').textContent=msg||(criando?'Escolha um usuário e uma senha de 8 caracteres ou mais.':'Entre para ver suas metas.');
+  $('l_c').hidden=!criando;$('l_s2').value='';$('lerro').hidden=true;$('ltx').textContent=criando?'Já tem conta?':'Ainda não tem conta?';$('ltroca').textContent=criando?'Entrar':'Criar conta';
+  $('lbt').textContent=criando?'Criar conta':'Entrar';$('l_s').autocomplete=criando?'new-password':'current-password';
 }
 function telaApp(){$('login').hidden=true;$('app').hidden=false;ler()}
-$('olho').onclick=()=>{const v=$('l_s').type==='password';$('l_s').type=v?'text':'password';$('olho').textContent=v?'Ocultar':'Mostrar';$('olho').setAttribute('aria-pressed',v)};
+$('ltroca').onclick=()=>{criando=!criando;telaLogin()};
+$('olho').onclick=()=>{const v=$('l_s').type==='password';$('l_s').type=$('l_s2').type=v?'text':'password';$('olho').textContent=v?'Ocultar':'Mostrar';$('olho').setAttribute('aria-pressed',v)};
 $('fLogin').onsubmit=async e=>{
   e.preventDefault();const u=$('l_u').value.trim().toLowerCase(),s=$('l_s').value;$('lerro').hidden=true;
   if(!u||!s){$('lerro').textContent='Preencha usuário e senha.';$('lerro').hidden=false;return $(u?'l_s':'l_u').focus()}
+  if(criando){if(s.length<8)return recusa('lerro','senha_invalida');if(s!==$('l_s2').value){$('lerro').textContent='As senhas não são iguais.';$('lerro').hidden=false;return $('l_s2').focus()}}
   $('lbt').disabled=true;
   try{
-    const j=await rpc(convite?'cadastrar':'entrar',convite?{p_usuario:u,p_senha:s,p_convite:convite}:{p_usuario:u,p_senha:s});
+    const j=await rpc(criando?'cadastrar':'entrar',criando?{p_usuario:u,p_senha:s,p_convite:convite}:{p_usuario:u,p_senha:s});
     if(j.erro){if(j.erro==='convite_invalido'){convite=null;history.replaceState(null,'',location.pathname);telaLogin()}return recusa('lerro',j.erro)}
-    token=j.token;guarda.poe(token);convite=null;history.replaceState(null,'',location.pathname);$('l_s').value='';telaApp();
+    token=j.token;guarda.poe(token);convite=null;criando=false;history.replaceState(null,'',location.pathname);$('l_s').value=$('l_s2').value='';telaApp();
   }catch(x){recusa('lerro')}finally{$('lbt').disabled=false}
 };
 $('abreConta').onclick=()=>{$('fSenha').reset();$('uerro').hidden=true;mostra($('dConta'));ler()};
@@ -221,6 +224,6 @@ $('fSenha').onsubmit=async e=>{
 $('sair').onclick=async()=>{
   despacha();for(let i=0;i<20&&escrevendo;i++)await new Promise(r=>setTimeout(r,100));
   const t=token;token=null;guarda.poe(null);try{await rpc('sair',{p_token:t})}catch(x){}
-  convite=null;$('l_u').value='';telaLogin();
+  convite=null;criando=false;$('l_u').value='';telaLogin();
 };
 token?telaApp():telaLogin();

@@ -83,5 +83,6 @@ summary{min-height:44px;display:flex;align-items:center;font-weight:500;cursor:p
 .login .cheio{width:100%;margin-top:6px}.cheio:disabled{opacity:.5}
 .senha{display:block;position:relative}.senha input{padding-right:88px!important}
 .senha button{position:absolute;right:4px;top:3px;padding:0 12px;font-size:14px;font-weight:500;color:var(--mute)}
+.troca{text-align:center;color:var(--mute);margin-top:14px}.troca button{color:var(--ink);font-weight:600;padding:0 6px}
 #u_nome{color:var(--mute);margin-bottom:18px}
 
