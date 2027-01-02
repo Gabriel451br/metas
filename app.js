@@ -30,34 +30,42 @@ function salva(L,id,p,ja){
 const despacha=()=>{for(const L of[M,C])for(const id in L.fila)manda(L,id)};
 addEventListener('pagehide',despacha);document.addEventListener('visibilitychange',()=>{if(document.hidden)despacha()});
 
-/* Um objetivo tem metricas e/ou passos.
-   Metrica modo "medir": valor conferido em checkpoints (registros). Modo "somar": contador que cresce a cada toque. */
+/* Uma meta tem metricas e/ou passos. Modos de metrica:
+   "texto": situacao escrita, de onde para onde (ok = chegou la); "medir": numero conferido em checkpoints;
+   "somar": contador que cresce a cada toque. texto e medir guardam o historico em registros. */
+const NOMEUN={kg:'Peso','%':'Percentual','R$':'Valor'};
 function norm(g){
-  if(g.metricas)return g;const m={id:'m',nome:g.ind||'Progresso',un:g.un||'',ini:+g.ini||0,alvo:g.alvo,atual:g.atual};
-  return{...g,metricas:g.tipo==='nivel'?[{...m,modo:'medir',registros:g.registros||[{d:g.criado||iso(hj()),v:g.atual}]}]:g.tipo==='etapas'||g.alvo==null?[]:[{...m,modo:'somar',passo:g.passo||1}]};
+  const hoje=iso(hj());
+  if(!g.metricas){const m={id:'m',nome:g.ind||NOMEUN[g.un]||g.un||'Progresso',un:NOMEUN[g.un]?g.un:'',ini:+g.ini||0,alvo:g.alvo,atual:g.atual};
+    g={...g,metricas:g.tipo==='nivel'?[{...m,modo:'medir',registros:g.registros||[{d:g.criado||hoje,v:g.atual}]}]:g.tipo==='etapas'||g.alvo==null?[]:[{...m,modo:'somar',passo:g.passo||1}]}}
+  if(g.sit&&!g.metricas.some(m=>m.id==='sit'))g={...g,metricas:[{id:'sit',nome:'Situação',modo:'texto',ini:g.sit,atual:g.sit,alvo:'',registros:[{d:g.criado||hoje,v:g.sit}]},...g.metricas]};
+  return g;
 }
-/* Catalogo por area: [nome, unidade, modo, passo] */
+/* Sugestoes por area. t: textos; m: numeros [nome, unidade, modo, passo]; num: numeros ja aparecem abertos; de/para: exemplos do primeiro texto */
 const AREAS={
-  saude:{nome:'Saúde',pista:/saud|trein|corpo|fitness|academi|esport/,ex:'Entrar em forma',m:[['Peso','kg'],['Gordura','%'],['Massa magra','kg'],['Cintura','cm'],['Braço','cm'],['Treinos','','somar'],['Jiu-jítsu','aulas','somar'],['Distância corrida','km','somar'],['Carga máxima','kg'],['Sono por noite','h']]},
-  financas:{nome:'Finanças',pista:/financ|dinheir|invest|patrimon|econom|gasto/,ex:'Organizar minha vida financeira',m:[['Reserva','R$'],['Patrimônio','R$'],['Investido','R$'],['Aporte mensal','R$'],['Gasto mensal','R$'],['Dívida','R$'],['Meses com controle fechado','','somar']]},
-  carreira:{nome:'Carreira',pista:/carreir|trabalh|profiss|empreg/,ex:'Subir de cargo',m:[['Salário','R$'],['Renda extra mensal','R$'],['Certificações','','somar'],['Horas de curso','h','somar'],['Entrevistas','','somar'],['Projetos entregues','','somar']]},
-  estudos:{nome:'Estudos',pista:/estud|curso|concurs|facul|idiom|leitur|livro/,ex:'Passar no concurso',m:[['Taxa de acerto','%'],['Questões resolvidas','','somar',10],['Horas estudadas','h','somar'],['Edital estudado','%'],['Nota no simulado','pontos'],['Simulados','','somar'],['Aulas assistidas','','somar'],['Livros lidos','','somar']]},
-  familia:{nome:'Família',pista:/famil|casa|relac|filh|lazer|viage/,ex:'Mais tempo em família',m:[['Passeios','','somar'],['Viagens','','somar'],['Jantares juntos','','somar'],['Dias de folga juntos','','somar']]},
-  projetos:{nome:'Projetos',pista:/projet|hobb|jogo|negoc|empres/,ex:'Lançar meu projeto',m:[['Conclusão','%'],['Horas dedicadas','h','somar'],['Versões lançadas','','somar'],['Vendas','','somar'],['Faturamento mensal','R$'],['Usuários','']]},
-  geral:{nome:'Geral',pista:/$^/,ex:'Escreva seu objetivo',m:[['Conclusão','%'],['Vezes','','somar'],['Horas','h','somar']]}
+  saude:{nome:'Saúde',pista:/saud|trein|corpo|fitness|academi|esport/,ex:'Entrar em forma',num:1,t:['Faixa no jiu-jítsu','Hábito'],de:'Faixa branca',para:'Faixa azul',m:[['Peso','kg'],['Gordura','%'],['Massa magra','kg'],['Cintura','cm'],['Braço','cm'],['Treinos','','somar'],['Jiu-jítsu','aulas','somar'],['Distância corrida','km','somar'],['Carga máxima','kg'],['Sono por noite','h']]},
+  financas:{nome:'Finanças',pista:/financ|dinheir|invest|patrimon|econom|gasto/,ex:'Organizar minha vida financeira',num:1,t:['Situação'],de:'Gasto sem controlar',para:'Sei para onde vai cada real',m:[['Reserva','R$'],['Patrimônio','R$'],['Investido','R$'],['Aporte mensal','R$'],['Gasto mensal','R$'],['Dívida','R$'],['Meses com controle fechado','','somar']]},
+  carreira:{nome:'Carreira',pista:/carreir|trabalh|profiss|empreg/,ex:'Subir de cargo',t:['Cargo','Empresa ou área','Nível de inglês'],de:'Analista júnior',para:'Analista pleno / sênior',m:[['Salário','R$'],['Renda extra mensal','R$'],['Certificações','','somar'],['Horas de curso','h','somar'],['Entrevistas','','somar'],['Projetos entregues','','somar']]},
+  estudos:{nome:'Estudos',pista:/estud|curso|concurs|facul|idiom|leitur|livro/,ex:'Passar no concurso',num:1,t:['Situação','Nível'],de:'Comecei o edital',para:'Edital fechado e revisado',m:[['Taxa de acerto','%'],['Questões resolvidas','','somar',10],['Horas estudadas','h','somar'],['Edital estudado','%'],['Nota no simulado','pontos'],['Simulados','','somar'],['Aulas assistidas','','somar'],['Livros lidos','','somar']]},
+  familia:{nome:'Família',pista:/famil|casa|relac|filh|lazer|viage/,ex:'Mais tempo em família',t:['Situação','Rotina'],de:'Pouco tempo juntos',para:'Uma noite por semana só nossa',m:[['Passeios','','somar'],['Viagens','','somar'],['Jantares juntos','','somar'],['Dias de folga juntos','','somar']]},
+  projetos:{nome:'Projetos',pista:/projet|hobb|jogo|negoc|empres/,ex:'Lançar meu projeto',t:['Fase','Situação'],de:'Ideia no papel',para:'Primeira versão pronta',m:[['Conclusão','%'],['Horas dedicadas','h','somar'],['Versões lançadas','','somar'],['Vendas','','somar'],['Faturamento mensal','R$'],['Usuários','']]},
+  geral:{nome:'Geral',pista:/$^/,ex:'Escreva sua meta',t:['Situação'],m:[['Conclusão','%'],['Vezes','','somar'],['Horas','h','somar']]},
+  texto:{nome:'Só texto, sem números',pista:/$^/,ex:'Escreva sua meta',t:['Situação'],m:[]}
 };
 const areaDe=c=>{if(c?.area&&AREAS[c.area])return c.area;const n=(c?.nome||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();return Object.keys(AREAS).find(k=>AREAS[k].pista.test(n))||'geral'};
 const regs=m=>[...(m.registros||[])].sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:0);
 const passos=g=>g.passos||[];
-const medidas=g=>g.metricas.filter(m=>m.modo==='medir'),contas=g=>g.metricas.filter(m=>m.modo==='somar');
-const pm=m=>{const d=m.alvo-m.ini;return d?Math.max(0,Math.min(1,(m.atual-m.ini)/d)):m.atual===m.alvo?1:0};
-const prog=g=>{if(g.fim)return 1;const p=passos(g),t=g.metricas.map(pm);if(p.length)t.push(p.filter(x=>x.f).length/p.length);return t.length?t.reduce((a,b)=>a+b,0)/t.length:0};
-const feita=g=>!!g.fim||g.metricas.length>0&&prog(g)>=1;
+const medidas=g=>g.metricas.filter(m=>m.modo==='medir'),contas=g=>g.metricas.filter(m=>m.modo==='somar'),textos=g=>g.metricas.filter(m=>m.modo==='texto'),conferir=g=>g.metricas.filter(m=>m.modo==='medir'||m.modo==='texto'&&!m.ok);
+const pm=m=>{if(m.modo==='texto')return m.ok?1:0;const d=m.alvo-m.ini;return d?Math.max(0,Math.min(1,(m.atual-m.ini)/d)):m.atual===m.alvo?1:0};
+/* Texto sem objetivo escrito e so anotacao: nao entra na media */
+const valem=g=>g.metricas.filter(m=>m.modo!=='texto'||m.alvo||m.ok);
+const prog=g=>{if(g.fim)return 1;const p=passos(g),t=valem(g).map(pm);if(p.length)t.push(p.filter(x=>x.f).length/p.length);return t.length?t.reduce((a,b)=>a+b,0)/t.length:0};
+const feita=g=>!!g.fim||valem(g).length>0&&valem(g).every(m=>pm(m)>=1)&&passos(g).every(p=>p.f);
 const val=(m,v)=>{const u=m.un||'';return u==='R$'?'R$ '+(+v).toLocaleString('pt-BR',{minimumFractionDigits:v%1?2:0,maximumFractionDigits:2}):fmt(v)+(u?(u==='%'?'':' ')+u:'')};
-const faixa=m=>(m.un==='R$'||m.un==='%'?val(m,m.atual):fmt(m.atual))+' → '+val(m,m.alvo);
+const faixa=m=>m.modo==='texto'?(m.ok?m.alvo||m.atual:[m.atual,m.alvo].filter(Boolean).join(' → ')):(m.un==='R$'||m.un==='%'?val(m,m.atual):fmt(m.atual))+' → '+val(m,m.alvo);
 const plural=(n,a,b)=>n+' '+(n===1?a:b);
 function checkpoint(g){
-  const l=medidas(g);if(!l.length||!+g.cada)return null;
+  const l=conferir(g);if(!l.length||!+g.cada)return null;
   const ds=l.map(m=>regs(m).at(-1)?.d||g.criado),u=dia(ds.sort().at(-1));u.setDate(u.getDate()+ +g.cada);const n=dif(hj(),u);
   return{n,t:n<=0?'Hora do checkpoint':n===1?'Checkpoint amanhã':'Checkpoint em '+n+' dias'};
 }
@@ -84,23 +92,22 @@ function sinc(pai,itens,cria,muda){
   itens.forEach((o,i)=>{let e=tem.get(o.id);if(!e){e=cria();e.dataset.id=o.id}tem.delete(o.id);if(pai.children[i]!==e)pai.insertBefore(e,pai.children[i]||null);muda(e,o)});
   tem.forEach(e=>e.remove());
 }
-const D={contar:'M12 7v10M7 12h10',nivel:'M6 14l4-4 3 3 5-6',etapas:'M8 12.500l3 3 5.500-6',feita:'M7 12.500l3.500 3.500 7-7.500',volta:'M10 8l6 4-6 4z',ver:'M10 7l5 5-5 5'};
+const D={contar:'M12 7v10M7 12h10',nivel:'M6 14l4-4 3 3 5-6',etapas:'M8 12.500l3 3 5.500-6',feita:'M7 12.500l3.500 3.500 7-7.500',volta:'M10 8l6 4-6 4z',ver:'M10 7l5 5-5 5',escrever:'M7 17l.8-3.200 6.700-6.700 2.400 2.400-6.700 6.700z'};
 const media=a=>a.length?a.reduce((s,g)=>s+prog(g),0)/a.length:0;
 const quando=s=>{const d=dia(s);return d.getDate()+' '+d.toLocaleDateString('pt-BR',{month:'short'}).replace('.','')+(d.getFullYear()===hj().getFullYear()?'':' '+d.getFullYear())};
 function resumoLinha(g){
   const fim=feita(g)||g.pausada,varias=g.metricas.length>1,prox=passos(g).find(p=>!p.f),k=!fim&&checkpoint(g),venceu=dif(hj(),dia(g.prazo))<0;
-  const l=g.metricas.slice(0,3).map(m=>(varias||m.modo==='medir'&&!m.un?m.nome+' ':'')+(m.modo==='somar'?fmt(m.atual)+' de '+val(m,m.alvo)+(varias||m.un?'':' '+m.nome.toLowerCase()):faixa(m)));
+  const l=[...textos(g),...g.metricas.filter(m=>m.modo!=='texto')].slice(0,3).map(m=>m.modo==='texto'?faixa(m):(varias||m.modo==='medir'&&!m.un?m.nome+' ':'')+(m.modo==='somar'?fmt(m.atual)+' de '+val(m,m.alvo)+(varias||m.un?'':' '+m.nome.toLowerCase()):faixa(m)));
   if(g.metricas.length>3)l.push('mais '+(g.metricas.length-3));
-  if(!fim){if(!l.length)l.push(prox?'Próximo: '+prox.t:passos(g).length?'Passos feitos. Qual é o próximo?':'Adicione uma métrica ou um passo');
-  }
-  return[l.join(' · ')||'Até '+quando(g.prazo),fim?'':venceu?'Prazo vencido':k?k.t:'Até '+quando(g.prazo),!!k&&k.n<=0];
+  if(!fim&&!l.length&&passos(g).length)l.push(prox?'Próximo: '+prox.t:'Passos feitos. Qual é o próximo?');
+  return[l.join(' · '),fim?'':venceu?'Prazo vencido':k?k.t:'Até '+quando(g.prazo),!!k&&k.n<=0];
 }
 /* O que o botao ao lado da meta faz */
 function acao(g){
   if(feita(g))return'feita';if(g.pausada)return'volta';if(medidas(g).length)return'nivel';
-  if(contas(g).length===1)return'contar';if(contas(g).length)return'ver';return passos(g).some(p=>!p.f)?'etapas':'ver';
+  if(contas(g).length===1)return'contar';if(contas(g).length)return'ver';if(passos(g).some(p=>!p.f))return'etapas';return textos(g).some(m=>!m.ok)?'escrever':'ver';
 }
-const ACAO={feita:()=>'Ver ',volta:()=>'Retomar ',nivel:()=>'Registrar checkpoint em ',contar:g=>'Somar '+fmt(contas(g)[0].passo||1)+' em ',etapas:g=>'Marcar como feito: '+passos(g).find(p=>!p.f).t+', em ',ver:()=>'Abrir '};
+const ACAO={feita:()=>'Ver ',volta:()=>'Retomar ',nivel:()=>'Registrar checkpoint em ',contar:g=>'Somar '+fmt(contas(g)[0].passo||1)+' em ',etapas:g=>'Marcar como feito: '+passos(g).find(p=>!p.f).t+', em ',ver:()=>'Abrir ',escrever:()=>'Atualizar a situação de '};
 function item(e,g){
   const ok=feita(g),a=acao(g),p=prog(g)*100,[sub,qd,forte]=resumoLinha(g);
   e.className='item'+(ok?' feita':'')+(ok||g.pausada?' apagada':'')+(forte?' vez':'');
@@ -128,7 +135,7 @@ function pinta(){
 }
 $('filtro').onclick=e=>{const b=e.target.closest('button');if(b){cat=b.dataset.id||null;pinta()}};
 $('vazio').querySelector('button').onclick=()=>abre(null);
-const trocaMets=(id,metricas,ja)=>salva(M,id,{metricas},ja);
+const trocaMets=(id,metricas,ja)=>salva(M,id,{metricas,sit:''},ja);
 function soma(id,mid,v){
   const g=ver(M,id),antes=g.metricas,m=antes.find(m=>m.id===mid),ja=feita(g);v=Math.max(0,Math.round(v*100)/100);if(v===m.atual)return;
   trocaMets(id,antes.map(x=>x.id===mid?{...x,atual:v}:x));
@@ -138,7 +145,7 @@ $('lista').onclick=e=>{
   const b=e.target.closest('button');if(!b)return;const id=b.closest('.item').dataset.id,g=ver(M,id);if(!g)return;
   const a=b.className==='abre'?'ver':acao(g);
   if(a==='volta')salva(M,id,{pausada:false});
-  else if(a==='nivel')abreChk(id);
+  else if(a==='nivel'||a==='escrever')abreChk(id);
   else if(a==='contar'){const m=contas(g)[0];soma(id,m.id,m.atual+(m.passo||1))}
   else if(a==='etapas')marca(id,passos(g).find(p=>!p.f).id,true);
   else mostraVer(id);
@@ -163,24 +170,34 @@ function grafico(g,m){
   return '<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Evolução até o objetivo"><path class="plano" d="M'+a+' '+yi+'L'+b+' '+ya+'"/><path class="real" d="'+l.map((p,k)=>(k?'L':'M')+x(p.d)+' '+y(p.v)).join('')+'"/>'+l.map((p,k)=>'<circle cx="'+x(p.d)+'" cy="'+y(p.v)+'" r="'+(k===l.length-1?5:3)+'"/>').join('')+'<circle class="alvo" cx="'+b+'" cy="'+ya+'" r="5"/><text x="'+(b+6)+'" y="'+(ya+(sobe?-12:22))+'" text-anchor="end">'+esc(val(m,m.alvo))+'</text><text x="'+(a-6)+'" y="'+(yi+(sobe?22:-12))+'">'+esc(val(m,m.ini))+'</text></svg>';
 }
 const MAIS='<svg class="ic" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>',MENOS='<svg class="ic" viewBox="0 0 24 24"><path d="M5 12h14"/></svg>';
-const criaMet=()=>faz('<section class="met"><div class="mt"><h3></h3><span class="ob"></span></div><div class="mv"><button type="button" class="menos" data-a="menos">'+MENOS+'</button><button type="button" class="gr" data-a="abre"></button><input inputmode="decimal" autocomplete="off"><button type="button" class="mais" data-a="mais">'+MAIS+'</button></div><span class="trilho"><i></i></span><p class="fa"></p><div class="det"><figure></figure><div class="hist"></div></div></section>');
+const criaMet=()=>faz('<section class="met"><div class="mt"><h3></h3><span class="ob"></span></div><div class="mv"><button type="button" class="menos" data-a="menos">'+MENOS+'</button><button type="button" class="gr" data-a="abre"></button><input inputmode="decimal" autocomplete="off"><button type="button" class="mais" data-a="mais">'+MAIS+'</button></div><span class="trilho"><i></i></span><p class="fa"></p><div class="tx"><p class="th"></p><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6"/></svg><p class="tv"></p><div class="tb"><button type="button" class="vago" data-a="chegou"></button><button type="button" class="texto" data-a="abre">Histórico</button></div></div><div class="det"><figure></figure><div class="hist"></div></div></section>');
+function listaRegs(pai,m){
+  const te=m.modo==='texto';
+  sinc(pai,regs(m).map((p,i,a)=>({...p,id:String(i),dif:te?'':i?Math.round((p.v-a[i-1].v)*100)/100:null})).reverse(),()=>faz('<button type="button" class="reg" data-a="reg"><span></span><b></b><em></em><small></small></button>'),(x,p)=>{
+    const k=x.children;x.classList.toggle('escrito',te);txt(k[0],quando(p.d));txt(k[1],te?p.v:val(m,p.v));txt(k[2],te?'':p.dif===null?'início':p.dif===0?'igual':(p.dif>0?'+':'−')+fmt(Math.abs(p.dif)));txt(k[3],p.n||'');k[3].hidden=!p.n});
+}
 function pintaMet(e,m,g){
-  const so=m.modo==='somar',q=x=>e.querySelector(x),inp=q('input'),ab=!so&&aberta===m.id;e.classList.toggle('so',so);
+  const so=m.modo==='somar',te=m.modo==='texto',q=x=>e.querySelector(x),inp=q('input'),ab=!so&&aberta===m.id;e.classList.toggle('so',so);
+  for(const x of['.ob','.mv','.trilho','.fa','figure'])q(x).hidden=te;q('.tx').hidden=!te;
+  if(te){
+    txt(q('h3'),m.nome);txt(q('.th'),m.ok?m.alvo||m.atual:m.atual||'Ainda não escrito');q('.tx>.ic').style.display=q('.tv').style.display=m.alvo&&!m.ok?'':'none';txt(q('.tv'),m.alvo||'');q('.tx').classList.toggle('ok',!!m.ok);
+    const b=q('[data-a=chegou]');txt(b,m.ok?'✓ Alcançado':'Cheguei lá');b.hidden=!m.alvo&&!m.ok;b.setAttribute('aria-pressed',!!m.ok);
+    const l=regs(m),hb=q('.tb [data-a=abre]');hb.hidden=l.length<2;txt(hb,ab?'Ocultar histórico':'Histórico');q('.det').hidden=!ab||l.length<2;
+    if(!q('.det').hidden)listaRegs(q('.hist'),m);return;
+  }
   txt(q('h3'),m.nome);txt(q('.ob'),'Objetivo '+val(m,m.alvo));q('.trilho i').style.setProperty('--p',pm(m)*100);txt(q('.fa'),falta(g,m));
   q('.menos').hidden=q('.mais').hidden=inp.hidden=!so;q('.gr').hidden=so;q('.det').hidden=!ab;
   if(so){if(document.activeElement!==inp)inp.value=fmt(m.atual);inp.setAttribute('aria-label',m.nome+', valor atual');const p=fmt(m.passo||1);q('.menos').setAttribute('aria-label','Tirar '+p+' de '+m.nome);q('.mais').setAttribute('aria-label','Somar '+p+' em '+m.nome);return}
   txt(q('.gr'),val(m,m.atual));q('.gr').setAttribute('aria-expanded',ab);q('.gr').setAttribute('aria-label',m.nome+': '+val(m,m.atual)+'. Ver evolução');
   if(!ab)return;
   q('figure').innerHTML=grafico(g,m);
-  sinc(q('.hist'),regs(m).map((p,i,a)=>({...p,id:String(i),dif:i?Math.round((p.v-a[i-1].v)*100)/100:null})).reverse(),()=>faz('<button type="button" class="reg" data-a="reg"><span></span><b></b><em></em><small></small></button>'),(x,p)=>{
-    const k=x.children;txt(k[0],quando(p.d));txt(k[1],val(m,p.v));txt(k[2],p.dif===null?'início':p.dif===0?'igual':(p.dif>0?'+':'−')+fmt(Math.abs(p.dif)));txt(k[3],p.n||'');k[3].hidden=!p.n});
+  listaRegs(q('.hist'),m);
 }
 function pintaVer(){
   const g=vendo&&ver(M,vendo);if(!g)return $('dVer').close();const fim=feita(g);
-  txt($('d_c'),ver(C,g.cat)?.nome||'');txt($('d_t'),g.t);$('d_b').style.setProperty('--p',prog(g)*100);txt($('d_r'),Math.round(prog(g)*100)+'%. '+ritmo(g));
+  txt($('d_c'),ver(C,g.cat)?.nome||'');txt($('d_t'),g.t);$('d_b').style.setProperty('--p',prog(g)*100);const so=g.metricas.some(m=>m.modo!=='texto')||passos(g).length;$('d_b').parentNode.hidden=!so;txt($('d_r'),(so&&!fim?Math.round(prog(g)*100)+'%. ':'')+ritmo(g));
   sinc($('d_mets'),g.metricas,criaMet,(e,m)=>pintaMet(e,m,g));
-  const k=!fim&&!g.pausada&&checkpoint(g);$('v_chk').hidden=!medidas(g).length;$('n_prox').hidden=!k;txt($('n_prox'),k?k.t:'');
-  $('l_sit').hidden=!g.sit&&!!g.metricas.length;if(document.activeElement!==$('e_sit'))$('e_sit').value=g.sit||'';
+  const k=!fim&&!g.pausada&&checkpoint(g);$('v_chk').hidden=!conferir(g).length;txt($('n_novo'),medidas(g).length?'Registrar checkpoint':'Atualizar situação');$('n_prox').hidden=!k;txt($('n_prox'),k?k.t:'');
   sinc($('e_lista'),passos(g),()=>faz('<div class="et"><label><input type="checkbox"><span></span></label><button type="button" aria-label="Apagar passo">✕</button></div>'),(e,p)=>{e.querySelector('input').checked=!!p.f;txt(e.querySelector('span'),p.t)});
   for(const k of['como','porque']){txt($('d_'+k),g[k]||'');$('d_'+k).parentNode.hidden=!g[k]}
   txt($('pausar'),g.pausada?'Retomar meta':'Pausar meta');$('pausar').hidden=fim;$('concluir').hidden=fim&&!g.fim;txt($('concluir'),g.fim?'Reabrir meta':'Concluir meta');
@@ -188,7 +205,7 @@ function pintaVer(){
 function mostraVer(id){vendo=id;const l=medidas(ver(M,id));aberta=l.length===1?l[0].id:null;document.activeElement?.blur();pintaVer();mostra($('dVer'))}
 $('d_mets').onclick=e=>{
   const b=e.target.closest('[data-a]');if(!b)return;const mid=b.closest('.met').dataset.id,m=ver(M,vendo).metricas.find(m=>m.id===mid),a=b.dataset.a;
-  if(a==='abre'){aberta=aberta===mid?null:mid;pintaVer()}else if(a==='reg')abreChk(vendo,mid,+b.dataset.id);else soma(vendo,mid,m.atual+(a==='mais'?1:-1)*(m.passo||1));
+  if(a==='abre'){aberta=aberta===mid?null:mid;pintaVer()}else if(a==='chegou')chegou(vendo,mid);else if(a==='reg')abreChk(vendo,mid,+b.dataset.id);else soma(vendo,mid,m.atual+(a==='mais'?1:-1)*(m.passo||1));
 };
 $('d_mets').addEventListener('change',e=>{const mid=e.target.closest('.met').dataset.id,v=num(e.target.value);if(!vendo)return;if(Number.isFinite(v))soma(vendo,mid,v);const m=ver(M,vendo)?.metricas.find(m=>m.id===mid);if(m)e.target.value=fmt(m.atual)});
 $('d_mets').onkeydown=e=>{if(e.key==='Enter'&&e.target.tagName==='INPUT')e.target.blur()};
@@ -196,27 +213,34 @@ $('d_edita').onclick=()=>{const id=vendo;$('dVer').close();abre(id)};
 $('pausar').onclick=()=>{const id=vendo,g=ver(M,id);$('dVer').close();salva(M,id,{pausada:!g.pausada},1)};
 $('concluir').onclick=()=>{const id=vendo,g=ver(M,id);$('dVer').close();salva(M,id,{fim:!g.fim,pausada:false},1);if(!g.fim)avisa('Meta concluída',()=>salva(M,id,{fim:false},1))};
 
+function chegou(id,mid){
+  const g=ver(M,id),antes=g.metricas,ja=feita(g);
+  trocaMets(id,antes.map(m=>m.id!==mid?m:m.ok?{...m,ok:false}:{...comRegs(m,[...regs(m),{d:iso(hj()),v:m.alvo||m.atual}]),ok:true}),1);
+  if(!antes.find(m=>m.id===mid).ok)avisa(!ja&&feita(ver(M,id))?'Meta concluída':'Alcançado',()=>trocaMets(id,antes,1));
+}
+
 /* Passos */
 function marca(id,pid,f){const antes=passos(ver(M,id)),l=antes.map(p=>p.id===pid?{...p,f}:p);salva(M,id,{passos:l},1);if(f)avisa(l.every(p=>p.f)?'Todos os passos feitos':'Feito: '+l.find(p=>p.id===pid).t,()=>salva(M,id,{passos:antes},1))}
 $('e_lista').addEventListener('change',e=>marca(vendo,e.target.closest('.et').dataset.id,e.target.checked));
 $('e_lista').onclick=e=>{const b=e.target.closest('button');if(!b)return;const id=vendo,antes=passos(ver(M,id)),p=b.closest('.et').dataset.id;salva(M,id,{passos:antes.filter(x=>x.id!==p)},1);avisa('Passo apagado',()=>salva(M,id,{passos:antes},1))};
 $('fPasso').onsubmit=e=>{e.preventDefault();const t=$('e_novo').value.trim();if(!t)return;salva(M,vendo,{passos:[...passos(ver(M,vendo)),{id:novoId(),t,f:false}]},1);$('e_novo').value='';$('e_novo').focus()};
-$('e_sit').onchange=e=>{if(vendo)salva(M,vendo,{sit:e.target.value.trim()},1)};
 
 /* Checkpoints: sem mid registra todas as medidas da meta; com mid e i corrige um registro */
 let chk=null;
 function abreChk(id,mid=null,i=null){
-  const g=ver(M,id),l=mid?g.metricas.filter(m=>m.id===mid):medidas(g),p=mid?regs(l[0])[i]:null;chk={id,mid,i};
+  const g=ver(M,id),l=mid?g.metricas.filter(m=>m.id===mid):conferir(g),p=mid?regs(l[0])[i]:null;chk={id,mid,i};
   txt($('ktit'),p?'Editar checkpoint':'Checkpoint');txt($('k_meta'),g.t);
-  $('k_mets').replaceChildren(...l.map(m=>{const e=faz('<label><span></span><input inputmode="decimal" autocomplete="off"></label>'),x=e.lastChild;e.firstChild.textContent=m.nome+(m.un?' ('+m.un+')':'');x.id='k_'+m.id;x.dataset.m=m.id;x.placeholder='Último: '+fmt(m.atual);if(p)x.value=fmt(p.v);return e}));
-  $('k_d').value=p?p.d:iso(hj());$('k_d').max=iso(hj());$('k_n').value=p?.n||'';$('kerro').hidden=true;$('k_apaga').hidden=!p||regs(l[0]).length<2;mostra($('dChk'));$('k_mets').querySelector('input').focus();
+  $('k_mets').replaceChildren(...l.map(m=>{
+    const te=m.modo==='texto',e=faz('<label><span></span>'+(te?'<textarea rows="1" maxlength="300"></textarea>':'<input inputmode="decimal" autocomplete="off">')+'</label>'),x=e.lastChild;
+    e.firstChild.textContent=te?m.nome+': como está hoje?':m.nome+(m.un?' ('+m.un+')':'');x.id='k_'+m.id;x.dataset.m=m.id;if(te){x.dataset.t=1;x.value=p?p.v:m.atual}else{x.placeholder='Último: '+fmt(m.atual);if(p)x.value=fmt(p.v)}return e}));
+  $('k_d').value=p?p.d:iso(hj());$('k_d').max=iso(hj());$('k_n').value=p?.n||'';$('kerro').hidden=true;$('k_apaga').hidden=!p||regs(l[0]).length<2;mostra($('dChk'));$('k_mets').querySelector('input,textarea').focus();
 }
 const comRegs=(m,l)=>{l=regs({registros:l});return{...m,registros:l,atual:l.at(-1).v}};
 function gravaChk(id,f,t){const g=ver(M,id),antes=g.metricas,ja=feita(g);trocaMets(id,antes.map(f),1);avisa(!ja&&feita(ver(M,id))?'Meta concluída':t,()=>trocaMets(id,antes,1))}
 $('fChk').onsubmit=e=>{
-  e.preventDefault();const er=(m,f)=>{$('kerro').textContent=m;$('kerro').hidden=false;f.focus()},cs=[...$('k_mets').querySelectorAll('input')],novos={};
-  for(const c of cs){if(!c.value.trim())continue;const v=num(c.value);if(!Number.isFinite(v))return er('Digite um número, como 81,5.',c);novos[c.dataset.m]=v}
-  if(!Object.keys(novos).length)return er(cs.length>1?'Preencha pelo menos uma medida.':'Digite como está agora.',cs[0]);
+  e.preventDefault();const er=(m,f)=>{$('kerro').textContent=m;$('kerro').hidden=false;f.focus()},cs=[...$('k_mets').querySelectorAll('input,textarea')],novos={};
+  for(const c of cs){const te=c.dataset.t,t=c.value.trim();if(!t||te&&!chk.mid&&cs.length>1&&t===ver(M,chk.id).metricas.find(m=>m.id===c.dataset.m).atual)continue;if(te){novos[c.dataset.m]=t;continue}const v=num(t);if(!Number.isFinite(v))return er('Digite um número, como 81,5.',c);novos[c.dataset.m]=v}
+  if(!Object.keys(novos).length)return er(cs.length>1?'Atualize pelo menos um item.':'Digite como está agora.',cs[0]);
   const d=$('k_d').value;if(!d||d>iso(hj()))return er('Escolha uma data até hoje.',$('k_d'));
   const{id,mid,i}=chk,n=$('k_n').value.trim();$('dChk').close();
   gravaChk(id,m=>{if(!(m.id in novos))return m;const l=regs(m),p={d,v:novos[m.id],...(n?{n}:{})};if(mid)l[i]=p;else l.push(p);return comRegs(m,l)},'Checkpoint salvo');
@@ -226,30 +250,50 @@ $('n_novo').onclick=()=>abreChk(vendo);
 
 /* Criar e editar */
 const cartoes=()=>[...$('f_mets').children];
-/* m vem do catalogo ({nova:1}), de "Outra metrica" ({nova:1,livre:1}) ou de uma meta salva */
+/* Cada cartao pode ser texto, numero ou contador, e a pessoa troca quando quiser */
 function cartao(m){
-  const e=faz('<div class="mcard"><div class="mh"><b></b><button type="button" aria-label="Tirar métrica">✕</button></div><div class="livre dois"><label>Nome<input data-k="nome" maxlength="40" autocomplete="off"></label><label>Unidade<input data-k="un" maxlength="12" autocomplete="off" placeholder="opcional"></label><label class="todo">Como atualiza<select data-k="modo"><option value="medir">Confiro de tempos em tempos</option><option value="somar">Somo a cada toque</option></select></label></div><div class="dois"><label><span class="ra"></span><input data-k="a" inputmode="decimal" autocomplete="off"></label><label>Objetivo<input data-k="alvo" inputmode="decimal" autocomplete="off"></label><label class="pa">Cada toque soma<input data-k="passo" inputmode="decimal" autocomplete="off"></label></div></div>');
-  e._m=m;const k=x=>e.querySelector('[data-k='+x+']');
-  txt(e.querySelector('b'),m.livre?'Outra métrica':m.nome+(m.un?' ('+m.un+')':''));e.querySelector('.livre').hidden=!m.livre;k('nome').value=m.livre?m.nome||'':m.nome;k('un').value=m.un||'';k('modo').value=m.modo;
-  k('a').value=m.nova?(m.modo==='somar'?'0':''):fmt(m.modo==='somar'?m.atual:m.ini);k('alvo').value=m.alvo==null?'':fmt(m.alvo);k('passo').value=fmt(m.passo||1);
-  $('f_mets').append(e);ajCartao(e);return e;
+  const e=faz('<div class="mcard"><div class="mh"><input data-k="nome" aria-label="Nome" maxlength="40" autocomplete="off"><button type="button" data-tira aria-label="Tirar">✕</button></div><div class="tp" role="group" aria-label="Como acompanhar"><button type="button" data-m="texto">Texto</button><button type="button" data-m="medir">Número</button><button type="button" data-m="somar">Contador</button></div><div class="fx"><label>Situação atual<textarea data-k="ta" rows="1" maxlength="300"></textarea></label><label>Objetivo<textarea data-k="tv" rows="1" maxlength="300"></textarea></label></div><div class="fn dois"><label><span class="ra"></span><input data-k="a" inputmode="decimal" autocomplete="off"></label><label>Objetivo<input data-k="alvo" inputmode="decimal" autocomplete="off"></label><label>Unidade<input data-k="un" maxlength="12" autocomplete="off" placeholder="opcional"></label><label class="pa">Cada toque soma<input data-k="passo" inputmode="decimal" autocomplete="off"></label></div></div>');
+  const k=x=>e.querySelector('[data-k='+x+']'),te=m.modo==='texto',ar=areaForm(),ex=m.nova&&m.nome===ar.t[0];e._m=m;e.dataset.modo=m.modo;
+  k('nome').value=m.nome||'';k('ta').placeholder=ex&&ar.de||'Como está hoje';k('tv').placeholder=ex&&ar.para||'Como quero que fique';
+  if(te){k('ta').value=m.atual||'';k('tv').value=m.alvo||''}else if(!m.nova){k('a').value=fmt(m.modo==='somar'?m.atual:m.ini);k('alvo').value=fmt(m.alvo)}
+  k('un').value=te?'':m.un||'';k('passo').value=fmt(m.passo||1);$('f_mets').append(e);ajCartao(e);return e;
 }
-function ajCartao(e){const so=e.querySelector('[data-k=modo]').value==='somar';e.querySelector('.pa').hidden=!so;txt(e.querySelector('.ra'),so?'Já fiz':e._m.nova?'Hoje':'Comecei em')}
+function ajCartao(e){
+  const m=e.dataset.modo,v=e._m,igual=!v.nova&&v.modo===m,k=x=>e.querySelector('[data-k='+x+']');
+  e.querySelectorAll('.tp button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===m));
+  e.querySelector('.fx').hidden=m!=='texto';e.querySelector('.fn').hidden=m==='texto';e.querySelector('.pa').hidden=m!=='somar';k('nome').placeholder=m==='texto'?'Situação':'Nome';
+  txt(e.querySelector('.ra'),m==='somar'?'Já fiz':igual?'Comecei em':'Hoje');
+  if(!v.nova&&v.modo!=='texto'&&m!=='texto')k('a').value=fmt(igual&&m==='medir'?v.ini:v.atual);else if(m==='somar'&&!k('a').value)k('a').value='0';else if(m==='medir'&&v.nova&&k('a').value==='0')k('a').value='';
+}
+const areaForm=()=>AREAS[areaDe(ver(C,$('f_cat').value))];
+let verNum=false;
+/* Nomes que a pessoa criou em outras metas da mesma categoria tambem viram sugestao */
+function minhas(ar){
+  const cid=$('f_cat').value,out=new Map(),tem=[...ar.t,...ar.m.map(x=>x[0])];
+  for(const g of todos(M))if(g.cat===cid)for(const m of g.metricas)if(!tem.includes(m.nome)&&!NOMEUN[m.un]&&m.nome!=='Situação')out.set(m.nome,[m.nome,m.un||'',m.modo,m.passo]);
+  return[...out.values()];
+}
 function sugere(){
-  const area=AREAS[areaDe(ver(C,$('f_cat').value))],tem=cartoes().map(e=>e._m.nome),l=area.m.filter(x=>!tem.includes(x[0]));
-  $('f_t').placeholder=area.ex;txt($('f_dica'),cartoes().length?'Você pode juntar mais de uma.':'Toque nas que fazem sentido. Pode ser mais de uma.');
-  $('f_sug').replaceChildren(...[...l.map(x=>x[0]),'Outra'].map(n=>{const b=faz('<button type="button"></button>');b.textContent='+ '+n;b.dataset.n=n;return b}));
-  $('l_cada').hidden=!cartoes().some(e=>e.querySelector('[data-k=modo]').value==='medir');
+  const ar=areaForm(),tem=cartoes().map(e=>e.querySelector('[data-k=nome]').value.trim()),fora=x=>!tem.includes(x[0]),meus=minhas(ar).filter(fora),abre=ar.num||verNum;$('f_t').placeholder=ar.ex;
+  const l=[...ar.t.map(n=>[n,'','texto']).filter(fora),...meus,...(abre?ar.m.filter(fora):[])].map(x=>['+ '+x[0],x]);
+  l.unshift(['+ Escrever',['','','texto']]);if(ar.m.length)l.push(abre?['+ Outro número',['','','medir']]:['Usar números',null]);
+  $('f_sug').replaceChildren(...l.map(([t,x])=>{const b=faz('<button type="button"></button>');b.textContent=t;b._x=x;return b}));
+  $('l_cada').hidden=!cartoes().some(e=>e.dataset.modo!=='somar');
 }
 $('f_sug').onclick=e=>{
-  const n=e.target.closest('button')?.dataset.n;if(!n)return;const x=AREAS[areaDe(ver(C,$('f_cat').value))].m.find(x=>x[0]===n);
-  const c=cartao(x?{id:novoId(),nova:1,nome:x[0],un:x[1],modo:x[2]||'medir',passo:x[3]||1}:{id:novoId(),nova:1,livre:1,nome:'',un:'',modo:'medir',passo:1});
-  sugere();c.querySelector(x?'[data-k=a]':'[data-k=nome]').focus();
+  const b=e.target.closest('button');if(!b)return;if(!b._x){verNum=true;return sugere()}
+  const[nome,un,modo,passo]=b._x,c=cartao({id:novoId(),nova:1,nome,un,modo:modo||'medir',passo:passo||1});sugere();
+  c.querySelector('[data-k='+(modo==='texto'?'ta':nome?'a':'nome')+']').focus();
 };
-$('f_mets').onclick=e=>{if(e.target.closest('.mh button')){e.target.closest('.mcard').remove();sugere()}};
-$('f_mets').addEventListener('change',e=>{if(e.target.dataset.k==='modo'){ajCartao(e.target.closest('.mcard'));sugere()}});
-/* Ao trocar de categoria, saem as sugestoes ainda nao preenchidas que nao pertencem a ela */
-$('f_cat').onchange=()=>{const ns=AREAS[areaDe(ver(C,$('f_cat').value))].m.map(x=>x[0]);cartoes().forEach(e=>{const m=e._m;if(m.nova&&!m.livre&&!ns.includes(m.nome)&&!e.querySelector('[data-k=alvo]').value.trim())e.remove()});sugere()};
+$('f_mets').onclick=e=>{
+  const c=e.target.closest('.mcard');if(e.target.closest('[data-tira]')){c.remove();return sugere()}
+  const m=e.target.closest('[data-m]')?.dataset.m;if(m&&m!==c.dataset.modo){c.dataset.modo=m;ajCartao(c);sugere()}
+};
+$('f_mets').addEventListener('change',e=>{if(e.target.dataset.k==='nome')sugere()});
+/* Em categorias de texto a meta ja abre com um cartao para escrever */
+const vazio=e=>['ta','tv','alvo'].every(k=>!e.querySelector('[data-k='+k+']').value.trim());
+function padrao(){const ar=areaForm();if(!ar.num&&!cartoes().length)cartao({id:novoId(),nova:1,nome:ar.t[0],modo:'texto'})}
+$('f_cat').onchange=()=>{const ar=areaForm(),ns=[...ar.t,...ar.m.map(x=>x[0])];verNum=false;if(editando==='nova'){cartoes().forEach(e=>{if(e._m.nova&&vazio(e)&&(ar.num||!ns.includes(e._m.nome)||e.dataset.modo==='texto'))e.remove()});padrao()}sugere()};
 function linhaPasso(p){const e=faz('<div class="linha"><input aria-label="Passo" maxlength="200" autocomplete="off"><button type="button" aria-label="Tirar passo">✕</button></div>');e.dataset.id=p.id;e.dataset.f=p.f?1:'';e.firstChild.value=p.t;$('f_passos').append(e);return e.firstChild}
 const passosForm=()=>[...$('f_passos').children].map(e=>({id:e.dataset.id,t:e.firstChild.value.trim(),f:!!e.dataset.f})).filter(p=>p.t);
 $('f_mais').onclick=()=>linhaPasso({id:novoId(),t:'',f:false}).focus();
@@ -260,31 +304,37 @@ function abre(id){
   if(!cats.length){abreCats();return avisa('Crie uma categoria antes.')}
   editando=id||'nova';$('dtit').textContent=id?'Editar meta':'Nova meta';$('apagar').hidden=!id;$('erro').hidden=true;
   $('f_cat').replaceChildren(...cats.map(c=>new Option(c.nome,c.id)));const p=(k,v)=>$('f_'+k).value=v??'';
-  p('cat',g?.cat||cat||cats[0].id);if(!$('f_cat').value)p('cat',cats[0].id);p('t',g?.t);p('prazo',g?.prazo||'2027-12-31');p('como',g?.como);p('porque',g?.porque);p('sit',g?.sit);$('mais').open=!!(g?.como||g?.porque);
+  p('cat',g?.cat||cat||cats[0].id);if(!$('f_cat').value)p('cat',cats[0].id);p('t',g?.t);p('prazo',g?.prazo||'2027-12-31');p('como',g?.como);p('porque',g?.porque);verNum=false;$('mais').open=!!(g?.como||g?.porque);
   p('cada',String(g?.cada??30));if(!$('f_cada').value)p('cada','30');
-  $('f_mets').replaceChildren();(g?.metricas||[]).forEach(cartao);$('f_passos').replaceChildren();(g?passos(g):[]).forEach(linhaPasso);
+  $('f_mets').replaceChildren();if(g)g.metricas.forEach(cartao);else padrao();$('f_passos').replaceChildren();(g?passos(g):[]).forEach(linhaPasso);
   sugere();mostra($('dMeta'));
 }
 $('fMeta').onsubmit=e=>{
   e.preventDefault();const x=k=>$('f_'+k).value.trim(),velha=editando==='nova'?null:ver(M,editando),hoje=iso(hj());
   const er=(el,m)=>{$('erro').textContent=m;$('erro').hidden=false;el.focus();$('erro').scrollIntoView({block:'center'})};
-  if(!x('t'))return er($('f_t'),'Escreva o objetivo.');
+  if(!x('t'))return er($('f_t'),'Escreva a meta.');
   const metricas=[];
   for(const c of cartoes()){
-    const k=n=>c.querySelector('[data-k='+n+']'),v=c._m,nome=k('nome').value.trim(),un=k('un').value.trim(),modo=k('modo').value,a=num(k('a').value),alvo=num(k('alvo').value),passo=num(k('passo').value||'1');
-    if(!nome)return er(k('nome'),'Dê um nome para a métrica.');
-    if(!Number.isFinite(a)||modo==='somar'&&a<0)return er(k('a'),nome+(modo==='somar'?': coloque quanto você já fez, em número.':': coloque como está hoje, em número.'));
-    if(!Number.isFinite(alvo))return er(k('alvo'),nome+': coloque o objetivo, em número.');
+    const k=n=>c.querySelector('[data-k='+n+']'),v=c._m,modo=c.dataset.modo,igual=!v.nova&&v.modo===modo;
+    if(modo==='texto'){
+      const at=k('ta').value.trim(),alvo=k('tv').value.trim(),m={id:v.id,nome:k('nome').value.trim()||'Situação',modo,alvo};if(!at&&!alvo)continue;
+      let l=igual?regs(v):[];if(!l.length||l.at(-1).v!==at)l=at?[...l,{d:hoje,v:at}]:l;
+      metricas.push({...m,ini:igual?v.ini:at,atual:at,registros:l,ok:igual&&!!v.ok&&v.alvo===alvo});continue;
+    }
+    const nome=k('nome').value.trim(),un=k('un').value.trim(),a=num(k('a').value),alvo=num(k('alvo').value),passo=num(k('passo').value||'1');
+    if(!nome)return er(k('nome'),'Dê um nome para o número.');
+    if(!Number.isFinite(a)||modo==='somar'&&a<0)return er(k('a'),nome+(modo==='somar'?': coloque quanto você já fez, em número.':': coloque o valor em número, ou troque para Texto.'));
+    if(!Number.isFinite(alvo))return er(k('alvo'),nome+': coloque o objetivo em número, ou troque para Texto.');
     if(modo==='somar'&&alvo<=0)return er(k('alvo'),nome+': o objetivo precisa ser maior que zero.');
     if(modo==='medir'&&alvo===a)return er(k('alvo'),nome+': o objetivo precisa ser diferente do valor de partida.');
     if(modo==='somar'&&!(passo>0))return er(k('passo'),nome+': cada toque precisa somar mais que zero.');
     const m={id:v.id,nome,un,modo,alvo};
-    if(modo==='somar')Object.assign(m,{ini:0,atual:a,passo});else Object.assign(m,{ini:a,atual:v.nova?a:v.atual,registros:v.nova?[{d:hoje,v:a}]:v.registros});
+    if(modo==='somar')Object.assign(m,{ini:0,atual:a,passo});else Object.assign(m,{ini:a,atual:igual?v.atual:a,registros:igual?v.registros:[{d:hoje,v:a}]});
     metricas.push(m);
   }
-  const ps=passosForm();if(!metricas.length&&!ps.length)return er($('f_sug').firstChild,'Escolha pelo menos uma métrica ou escreva um próximo passo.');
+  const ps=passosForm();
   if(!x('prazo'))return er($('f_prazo'),'Escolha um prazo.');
-  const g={t:x('t'),cat:x('cat'),prazo:x('prazo'),como:x('como'),porque:x('porque'),sit:x('sit'),cada:+x('cada'),metricas,passos:ps};
+  const g={t:x('t'),cat:x('cat'),prazo:x('prazo'),como:x('como'),porque:x('porque'),sit:'',cada:+x('cada'),metricas,passos:ps};
   if(!velha)salva(M,novoId(),{...g,fim:false,pausada:false,criado:hoje,ordem:Date.now()},1);else salva(M,editando,g,1);
   $('dMeta').close();
 };
@@ -294,7 +344,7 @@ $('nova').onclick=()=>abre(null);
 /* Categorias */
 function pintaCats(){
   const usa=todos(M);
-  sinc($('cats'),todos(C),()=>faz('<div class="linha cat"><input aria-label="Nome da categoria" maxlength="30" autocomplete="off"><label>Métricas de<select></select></label><button type="button">Apagar</button></div>'),(e,c)=>{
+  sinc($('cats'),todos(C),()=>faz('<div class="linha cat"><input aria-label="Nome da categoria" maxlength="30" autocomplete="off"><label>Sugestões<select></select></label><button type="button">Apagar</button></div>'),(e,c)=>{
     const a=e.querySelector('input'),sel=e.querySelector('select'),x=e.querySelector('button'),n=usa.filter(g=>g.cat===c.id).length;a.id='nome_'+c.id;if(document.activeElement!==a)a.value=c.nome;
     if(!sel.options.length)sel.replaceChildren(...Object.entries(AREAS).map(([k,v])=>new Option(v.nome,k)));if(document.activeElement!==sel)sel.value=areaDe(c);
     x.disabled=!!n;txt(x,n?n+(n===1?' meta':' metas'):'Apagar')});
