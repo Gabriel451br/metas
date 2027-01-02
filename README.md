@@ -1,11 +1,28 @@
 # Metas
 
-App simples para controlar as metas do ano. HTML, CSS e JavaScript puros, sem etapa de build.
+App simples para acompanhar as metas do ano. HTML, CSS e JavaScript puros, sem etapa de build.
 
-- `index.html`, `estilo.css` e `app.js`: o app.
-- Hospedagem: GitHub Pages, a partir do branch `gh-pages` (cópia do `main`). Ao mudar `app.js` ou `estilo.css`, aumente o `?v=` no `index.html`.
-- Dados: Supabase, projeto Claude_Projects, tabelas `metas_*`. O app só fala com as funções `metas_*`; as tabelas não têm acesso direto.
-- Metas: cada meta tem itens de texto livre (situação atual e objetivo), números com checkpoints ou contadores, e próximos passos. As sugestões por categoria ficam em `AREAS`, no `app.js`.
-- Login: usuário e senha, com senha guardada em bcrypt. Qualquer pessoa pode criar conta na tela de login, e cada conta vê só as próprias metas. Links de convite criam a conta já com metas iniciais.
+## Telas
 
-A chave em `app.js` é a chave pública do Supabase e pode ficar no código. Nunca coloque aqui a chave `service_role`.
+- **Metas:** um card por meta, com filtro por categoria. O card abre a pagina da meta.
+- **Pagina da meta:** situacao e objetivo, proximos passos, plano e atualizacoes. O botao Atualizar registra tudo de uma vez.
+- **Guia:** cria a meta em 9 passos curtos. A edicao usa os mesmos passos.
+- **Historico:** tudo que foi registrado, por dia.
+- **Ajustes:** categorias e conta.
+
+## Arquivos
+
+- `modelo.js`: regras das metas, sugestoes por categoria (`AREAS`) e contas.
+- `dados.js`: sessao e gravacao no Supabase.
+- `app.js`: telas, navegacao e acoes.
+- `estilo.css`: visual.
+
+## Publicar
+
+GitHub Pages a partir do branch `gh-pages`, copia do `main`. Ao mudar um arquivo, aumente o `?v=` em `index.html`, `app.js` e `dados.js`.
+
+## Dados
+
+Supabase, projeto Claude_Projects, tabelas `metas_*`, sem acesso direto: o app so fala com as funcoes `metas_*`. Login com usuario e senha (bcrypt). Cada conta ve so as proprias metas.
+
+A chave em `dados.js` e a chave publica do Supabase e pode ficar no codigo. Nunca coloque aqui a chave `service_role`.
